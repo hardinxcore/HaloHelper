@@ -253,6 +253,11 @@
         if (localStorage.haloPlanDateDashes !== false) {
             replaceDateSlashes();
         }
+
+        // --- Ticket list page: show only the first name in agent columns (opt-in) ---
+        if (localStorage.haloAgentFirstNameOnly === true && isTicketListPage()) {
+            shortenAgentNames(localStorage.haloAgentColumnNames || 'Agent, Behandelaar');
+        }
     }, 150);
 
     const observer = new MutationObserver(() => {
@@ -362,6 +367,96 @@ function replaceDateSlashes() {
         // Replace only the slash separators inside date patterns, not all slashes
         node.nodeValue = node.nodeValue.replace(DATE_SLASH_RE, '$1-$2-$3');
     }
+}
+
+// ============================================================
+//  Agent columns: show only the first name
+// ============================================================
+// Agent names look like "Jan Jansen | Example", which makes the agent column wide
+// and truncated. Display only: the cell text is shortened in this browser, the full
+// name stays available as tooltip. Nothing is sent to or changed in Halo.
+// Only the configured columns are touched: end users in other columns (e.g. "User")
+// use the same "Name | Company" pattern and must stay as they are.
+
+const AGENT_SKIP_RE = /avatar|initial/i;
+
+// columnNames: comma separated header labels, e.g. "Agent, Behandelaar"
+function shortenAgentNames(columnNames) {
+    const wanted = (columnNames || '')
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+    if (wanted.length === 0) return;
+
+    // A page can hold more than one table: match header indices per table.
+    document.querySelectorAll('.rt-thead').forEach(thead => {
+        const indices = [];
+        thead.querySelectorAll('.rt-th').forEach((h, idx) => {
+            if (wanted.includes(h.textContent.trim().toLowerCase())) indices.push(idx);
+        });
+        if (indices.length === 0) return;
+
+        const table = thead.closest('.rt-table') || thead.parentElement || document;
+        table.querySelectorAll('.rt-tr-group').forEach(row => {
+            const cells = row.querySelectorAll('.rt-td');
+            for (const idx of indices) {
+                if (cells[idx]) shortenAgentCell(cells[idx]);
+            }
+        });
+    });
+}
+
+// The text node that holds the name: the longest non-empty text in the cell,
+// skipping avatar/initials elements (e.g. a "JJ" bubble next to the name).
+function findAgentNameNode(cell) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            for (let el = node.parentElement; el && el !== cell; el = el.parentElement) {
+                if (AGENT_SKIP_RE.test(el.getAttribute('class') || '')) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+            }
+            return NodeFilter.FILTER_ACCEPT;
+        }
+    });
+    let best = null;
+    let node;
+    while (node = walker.nextNode()) {
+        if (!best || node.nodeValue.trim().length > best.nodeValue.trim().length) best = node;
+    }
+    return best;
+}
+
+function clearAgentCellMarker(cell) {
+    delete cell.dataset.halohelperAgent;
+    delete cell.dataset.halohelperAgentFirst;
+    cell.removeAttribute('title');
+}
+
+function shortenAgentCell(cell) {
+    const nameNode = findAgentNameNode(cell);
+    const current = nameNode ? nameNode.nodeValue.trim() : '';
+
+    if (cell.dataset.halohelperAgent === '1') {
+        // Already shortened and unchanged: nothing to do (idempotent).
+        if (current === cell.dataset.halohelperAgentFirst) return;
+        // Halo reused the row (scrolling/paging) and put new text in: start over.
+        clearAgentCellMarker(cell);
+    }
+
+    if (!nameNode || !current || current.toLowerCase() === 'unassigned') return;
+
+    // "Jan Jansen | Example" -> "Jan Jansen" -> "Jan"
+    const fullName = current.replace(/\s+/g, ' ');
+    const withoutCompany = fullName.split(/\s*\|/)[0].trim();
+    const firstName = withoutCompany.split(' ')[0];
+    if (!firstName || firstName === current) return;
+
+    nameNode.nodeValue = firstName;
+    cell.setAttribute('title', fullName);
+    cell.dataset.halohelperAgent = '1';
+    cell.dataset.halohelperAgentFirst = firstName;
 }
 
 // ============================================================

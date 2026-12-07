@@ -35,7 +35,7 @@
       "storage",
       "cookies"
    ],
-   "version": "1.10.2",
+   "version": "1.11.0",
    "web_accessible_resources": [
       {
          "resources": ["images/claude.png"],
