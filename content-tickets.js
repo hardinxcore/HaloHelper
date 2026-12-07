@@ -254,9 +254,15 @@
             replaceDateSlashes();
         }
 
-        // --- Ticket list page: show only the first name in agent columns (opt-in) ---
-        if (localStorage.haloAgentFirstNameOnly === true && isTicketListPage()) {
-            shortenAgentNames(localStorage.haloAgentColumnNames || 'Agent, Behandelaar');
+        // --- Ticket list page: first name only / own text for "Unassigned" in agent columns (opt-in) ---
+        const agentFirstNameOnly = localStorage.haloAgentFirstNameOnly === true;
+        const agentUnassignedText = localStorage.haloAgentUnassignedReplace === true
+            ? (localStorage.haloAgentUnassignedText || '').trim() : '';
+        if ((agentFirstNameOnly || agentUnassignedText) && isTicketListPage()) {
+            shortenAgentNames(localStorage.haloAgentColumnNames || 'Agent, Behandelaar', {
+                firstNameOnly: agentFirstNameOnly,
+                unassignedText: agentUnassignedText
+            });
         }
     }, 150);
 
@@ -370,11 +376,12 @@ function replaceDateSlashes() {
 }
 
 // ============================================================
-//  Agent columns: show only the first name
+//  Agent columns: show only the first name, own text for "Unassigned"
 // ============================================================
 // Agent names look like "Jan Jansen | Example", which makes the agent column wide
 // and truncated. Display only: the cell text is shortened in this browser, the full
-// name stays available as tooltip. Nothing is sent to or changed in Halo.
+// name stays available as tooltip. Optionally "Unassigned" is shown as another text
+// (default an em dash "—"), with "Unassigned" as tooltip. Nothing is sent to or changed in Halo.
 // Only the configured columns are touched: end users in other columns (e.g. "User")
 // use the same "Name | Company" pattern and must stay as they are.
 
@@ -384,7 +391,8 @@ function replaceDateSlashes() {
 const AGENT_SKIP_SELECTOR = '.list-avatar, .profile-circle, .avatar, [class*="initials"]';
 
 // columnNames: comma separated header labels, e.g. "Agent, Behandelaar"
-function shortenAgentNames(columnNames) {
+// options: { firstNameOnly: boolean, unassignedText: string ('' = leave "Unassigned") }
+function shortenAgentNames(columnNames, options = { firstNameOnly: true, unassignedText: '' }) {
     const wanted = (columnNames || '')
         .split(',')
         .map(s => s.trim().toLowerCase())
@@ -403,7 +411,7 @@ function shortenAgentNames(columnNames) {
         table.querySelectorAll('.rt-tr-group').forEach(row => {
             const cells = row.querySelectorAll('.rt-td');
             for (const idx of indices) {
-                if (cells[idx]) shortenAgentCell(cells[idx]);
+                if (cells[idx]) shortenAgentCell(cells[idx], options);
             }
         });
     });
@@ -430,33 +438,37 @@ function findAgentNameNode(cell) {
 
 function clearAgentCellMarker(cell) {
     delete cell.dataset.halohelperAgent;
-    delete cell.dataset.halohelperAgentFirst;
+    delete cell.dataset.halohelperAgentShown;
     cell.removeAttribute('title');
 }
 
-function shortenAgentCell(cell) {
+function shortenAgentCell(cell, options) {
     const nameNode = findAgentNameNode(cell);
     const current = nameNode ? nameNode.nodeValue.trim() : '';
 
     if (cell.dataset.halohelperAgent === '1') {
-        // Already shortened and unchanged: nothing to do (idempotent).
-        if (current === cell.dataset.halohelperAgentFirst) return;
+        // Already changed and not changed since: nothing to do (idempotent).
+        if (current === cell.dataset.halohelperAgentShown) return;
         // Halo reused the row (scrolling/paging) and put new text in: start over.
         clearAgentCellMarker(cell);
     }
 
-    if (!nameNode || !current || current.toLowerCase() === 'unassigned') return;
+    if (!nameNode || !current) return;
 
-    // "Jan Jansen | Example" -> "Jan Jansen" -> "Jan"
-    const fullName = current.replace(/\s+/g, ' ');
-    const withoutCompany = fullName.split(/\s*\|/)[0].trim();
-    const firstName = withoutCompany.split(' ')[0];
-    if (!firstName || firstName === current) return;
+    const original = current.replace(/\s+/g, ' ');
+    let shown;
+    if (original.toLowerCase() === 'unassigned') {
+        shown = options.unassignedText;
+    } else if (options.firstNameOnly) {
+        // "Jan Jansen | Example" -> "Jan Jansen" -> "Jan"
+        shown = original.split(/\s*\|/)[0].trim().split(' ')[0];
+    }
+    if (!shown || shown === current) return;
 
-    nameNode.nodeValue = firstName;
-    cell.setAttribute('title', fullName);
+    nameNode.nodeValue = shown;
+    cell.setAttribute('title', original);
     cell.dataset.halohelperAgent = '1';
-    cell.dataset.halohelperAgentFirst = firstName;
+    cell.dataset.halohelperAgentShown = shown;
 }
 
 // ============================================================

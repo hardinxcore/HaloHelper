@@ -18,6 +18,7 @@ A modern Chrome / Microsoft Edge extension designed to improve the workflow for 
 - **Awaiting Review group-select**: On the *Awaiting Review* screen, clicking any row (or its checkbox) automatically selects every other action that belongs to the same ticket. Right-click once, choose **Review** or **Do not bill**, and the action is applied to every event of that ticket at the same time. Unchecking a row in the group clears the whole group again. Can be toggled off in extension options.
 - **Accessibility module** (optional, off by default): Improves HaloPSA for screen reader users. Adds the missing ARIA roles to Halo's tables (`rt-*`), dialogs, progress feed items, button bars and calendar events, and fixes dropdowns that announce "option [object Object] focused" by reading out the option's real name and context (e.g. `Jan Jansen, Voorbeeld BV/Utrecht`). Enable it under **Accessibility module** in extension options and reload Halo.
 - **First name only in agent columns** (optional, off by default): In ticket lists, agent columns show just the first name instead of `Jan Jansen | Example`, so the column stays narrow. Hover over the cell to see the full name. Only the columns you list (default: `Agent, Behandelaar`) are changed, so end users in other columns keep their full name. Display only: nothing is sent to or changed in Halo.
+- **Own text for "Unassigned"** (optional, off by default): In the same agent columns, show another text instead of `Unassigned`: an em dash (`—`) by default, or your own text such as `Niemand`. Hover over the cell to see the original text.
 - **Secure & Fast**: Uses native Manifest V3 `MutationObserver` and Chrome's `ClipboardItem` API for instant, seamless integration. Authentication with the Halo API runs via your own active browser session cookies.
 
 ## 🚀 Installation (Developer Mode)
@@ -43,6 +44,7 @@ Since this extension is not published on the Chrome Web Store, you can install i
 
 ### v1.11.0 — 2026-12-07
 - **First name only in agent columns**: New option to show only the agent's first name in ticket list columns such as *Agent* or *Behandelaar*. The full name stays available as tooltip. Off by default; the column headers can be set in extension options.
+- **Own text for "Unassigned"**: New option to show an em dash (`—`) or your own text instead of `Unassigned` in those agent columns. Off by default.
 
 ### v1.10.2 — 2026-12-07
 - **Documentation**: The accessibility example now uses a made-up name.

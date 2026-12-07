@@ -20,7 +20,9 @@ async function getOptions() {
         localstorage.haloAwaitingReviewEnabled === undefined ||
         localstorage.haloA11yEnabled === undefined ||
         localstorage.haloAgentFirstNameOnly === undefined ||
-        localstorage.haloAgentColumnNames === undefined;
+        localstorage.haloAgentColumnNames === undefined ||
+        localstorage.haloAgentUnassignedReplace === undefined ||
+        localstorage.haloAgentUnassignedText === undefined;
 
     if (needsUpdate) {
         if (localstorage.haloDomain === undefined) {
@@ -56,6 +58,12 @@ async function getOptions() {
         if (localstorage.haloAgentColumnNames === undefined) {
             localstorage.haloAgentColumnNames = 'Agent, Behandelaar';
         }
+        if (localstorage.haloAgentUnassignedReplace === undefined) {
+            localstorage.haloAgentUnassignedReplace = false;
+        }
+        if (localstorage.haloAgentUnassignedText === undefined) {
+            localstorage.haloAgentUnassignedText = '—';  // em dash
+        }
 
         // Save changes only if needed
         await chrome.storage.local.set(localstorage);
@@ -73,6 +81,8 @@ async function getOptions() {
     document.getElementById('haloA11yEnabledCheckbox').checked = localstorage.haloA11yEnabled;
     document.getElementById('haloAgentFirstNameOnlyCheckbox').checked = localstorage.haloAgentFirstNameOnly;
     document.getElementById('haloAgentColumnNamesTextBox').value = localstorage.haloAgentColumnNames || 'Agent, Behandelaar';
+    document.getElementById('haloAgentUnassignedReplaceCheckbox').checked = localstorage.haloAgentUnassignedReplace;
+    document.getElementById('haloAgentUnassignedTextTextBox').value = localstorage.haloAgentUnassignedText || '—';
 }
 
 async function setOptions() {
@@ -89,6 +99,8 @@ async function setOptions() {
     let haloA11yEnabled = document.getElementById('haloA11yEnabledCheckbox').checked;
     let haloAgentFirstNameOnly = document.getElementById('haloAgentFirstNameOnlyCheckbox').checked;
     let haloAgentColumnNames = document.getElementById('haloAgentColumnNamesTextBox').value.trim() || 'Agent, Behandelaar';
+    let haloAgentUnassignedReplace = document.getElementById('haloAgentUnassignedReplaceCheckbox').checked;
+    let haloAgentUnassignedText = document.getElementById('haloAgentUnassignedTextTextBox').value.trim() || '—';
 
     let localStorage = {
         'haloDomain': haloDomain,
@@ -101,7 +113,9 @@ async function setOptions() {
         'haloAwaitingReviewEnabled': haloAwaitingReviewEnabled,
         'haloA11yEnabled': haloA11yEnabled,
         'haloAgentFirstNameOnly': haloAgentFirstNameOnly,
-        'haloAgentColumnNames': haloAgentColumnNames
+        'haloAgentColumnNames': haloAgentColumnNames,
+        'haloAgentUnassignedReplace': haloAgentUnassignedReplace,
+        'haloAgentUnassignedText': haloAgentUnassignedText
     };
 
     await chrome.storage.local.set(localStorage);
