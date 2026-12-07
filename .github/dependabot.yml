@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # GitHub Actions used by the publish workflow; actions are pinned to a commit SHA.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    groups:
+      alles:
+        patterns: ["*"]

@@ -21,3 +21,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Packaged extension (scripts/package-extension.sh)
+dist/
