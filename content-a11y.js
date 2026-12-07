@@ -5,7 +5,6 @@
 // screen readers. This module adds the missing roles and rewrites those
 // announcements with the real option label.
 //
-// Based on the SEVENP "Halo PSA" accessibility userscript (2026-05-04).
 // Injected on every Halo page by background.js; the guard below keeps it to one
 // instance per page.
 (async function initHaloA11y() {
