@@ -11,6 +11,7 @@ A modern Chrome / Microsoft Edge extension designed to improve the workflow for 
   - Ticket Number only
   - CustomerID (smartly extracted via APIs and DOM reading)
 - **Investigate in Claude**: A button with the Claude logo next to the copy buttons opens a new chat in Claude Desktop with the ticket link as prompt. With the HaloPSA connector enabled in Claude, Claude reads the ticket itself; no ticket content is put in the link. The prompt is prefilled, press Enter to send. The first time, Chrome asks whether it may open Claude.
+- **Fits the button bar**: When the extra buttons leave too little room in the ticket button bar, Halo's **Refresh** button shrinks to its icon; the label stays available as tooltip and for screen readers.
 - **Omnibox Search Integration**: Type `HA` followed by a space and a ticket number in your browser's address bar to instantly jump to that ticket in HaloPSA.
 - **Ticket History**: Click on the extension icon to see a quick popup with your 10 most recently visited tickets.
 - **Bulk Plan Date Update**: Select tickets on any ticket list page, open the native **Edit** dropdown, and choose **Set Plandate** (or **Set Plandatum** in Dutch). A modal shows each ticket's summary and current plan date. Set an absolute date or use the **+1 / +7 / +14** shift buttons to move the date relative to the current value. The modal automatically inherits the active HaloPSA theme (light or dark).
@@ -38,6 +39,9 @@ Since this extension is not published on the Chrome Web Store, you can install i
    - The maximum amount of recent tickets saved in your history (default: 10).
 
 ## � Changelog
+
+### v1.10.1 — 2026-12-07
+- **Compact Refresh button**: When the ticket button bar runs out of room, Halo's Refresh button shows only its icon, so all buttons stay on one line.
 
 ### v1.10.0 — 2026-12-07
 - **Investigate in Claude**: New button on ticket pages that opens a new Claude Desktop chat with the link to the ticket, so Claude can look into it right away.
