@@ -1,0 +1,144 @@
+# Publish the extension to the Chrome Web Store.
+#
+# Runs only for the `release` branch: on every push to it, and by hand (Actions >
+# Run workflow, with `release` selected) to retry. It packages the extension, uploads
+# it and submits it for review; Google publishes it after approval.
+#
+# A version is published once: after a successful submission the commit is tagged
+# v<version>. A push to `release` without a version bump in manifest.json only builds
+# the package and skips the upload.
+#
+# Authentication uses Workload Identity Federation: GitHub's OIDC token is exchanged
+# for a short-lived Google access token of the service account linked to the Chrome
+# Web Store publisher. No keys or secrets are stored in GitHub. Setup: README,
+# "Publishing to the Chrome Web Store".
+name: Publish to Chrome Web Store
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch: {}
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release'
+    runs-on: ubuntu-24.04
+    # Protect this environment in the repository settings (required reviewers) to
+    # approve each upload by hand.
+    environment: chrome-web-store
+    permissions:
+      contents: write # push the v<version> tag
+      id-token: write # Workload Identity Federation
+    env:
+      CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+      CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # needed to push the tag
+
+      - name: Package extension
+        id: package
+        run: |
+          zip=$(scripts/package-extension.sh)
+          version=$(node -e 'process.stdout.write(require("./manifest.json").version)')
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: halo-helper-${{ steps.package.outputs.version }}
+          path: ${{ steps.package.outputs.zip }}
+          if-no-files-found: error
+
+      - name: Decide whether to publish
+        id: decide
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::notice::v$VERSION is already published (tag exists). Bump the version in manifest.json to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CWS_PUBLISHER_ID" ] || [ -z "$CWS_EXTENSION_ID" ] || [ -z "$GCP_WORKLOAD_IDENTITY_PROVIDER" ] || [ -z "$GCP_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Chrome Web Store variables are not set; only the package was built. See README."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google
+        id: auth
+        if: steps.decide.outputs.publish == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 600s
+          create_credentials_file: false
+
+      - name: Upload to Chrome Web Store
+        if: steps.decide.outputs.publish == 'true'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          ZIP: ${{ steps.package.outputs.zip }}
+        run: |
+          item="publishers/$CWS_PUBLISHER_ID/items/$CWS_EXTENSION_ID"
+          response=$(curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -T "$ZIP" \
+            "https://chromewebstore.googleapis.com/upload/v2/$item:upload")
+          state=$(jq -r '.uploadState' <<< "$response")
+          echo "Upload state: $state"
+
+          # Large packages are processed asynchronously: poll for at most 5 minutes.
+          for _ in $(seq 1 30); do
+            [ "$state" = "IN_PROGRESS" ] || [ "$state" = "UPLOAD_IN_PROGRESS" ] || break
+            sleep 10
+            state=$(curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" \
+              "https://chromewebstore.googleapis.com/v2/$item:fetchStatus" | jq -r '.lastAsyncUploadState')
+            echo "Upload state: $state"
+          done
+
+          if [ "$state" != "SUCCEEDED" ]; then
+            echo "::error::Upload did not succeed (state: $state)"
+            exit 1
+          fi
+
+      - name: Submit for review
+        if: steps.decide.outputs.publish == 'true'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          item="publishers/$CWS_PUBLISHER_ID/items/$CWS_EXTENSION_ID"
+          response=$(curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"publishType": "DEFAULT_PUBLISH"}' \
+            "https://chromewebstore.googleapis.com/v2/$item:publish")
+          state=$(jq -r '.state' <<< "$response")
+          echo "Item state: $state"
+          jq -r '.warningInfo.warnings[]? | "::warning::\(.reason): \(.description)"' <<< "$response"
+
+          case "$state" in
+            PENDING_REVIEW|STAGED|PUBLISHED|PUBLISHED_TO_TESTERS) ;;
+            *) echo "::error::Submission failed (state: $state)"; exit 1 ;;
+          esac
+
+      - name: Tag published version
+        if: steps.decide.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          git tag "v$VERSION"
+          git push origin "refs/tags/v$VERSION"

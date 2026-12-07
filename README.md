@@ -21,15 +21,61 @@ A modern Chrome / Microsoft Edge extension designed to improve the workflow for 
 - **Own text for "Unassigned"** (optional, off by default): In the same agent columns, show another text instead of `Unassigned`: an em dash (`—`) by default, or your own text such as `Niemand`. Hover over the cell to see the original text.
 - **Secure & Fast**: Uses native Manifest V3 `MutationObserver` and Chrome's `ClipboardItem` API for instant, seamless integration. Authentication with the Halo API runs via your own active browser session cookies.
 
-## 🚀 Installation (Developer Mode)
+## 🚀 Installation
 
-Since this extension is not published on the Chrome Web Store, you can install it manually in developer mode:
+Install **Halo Helper** from the [Chrome Web Store](https://chromewebstore.google.com/detail/hjblcjbmccibamffbgkdcnidjgohpkml) (also works in Microsoft Edge).
+
+### Developer mode
+
+To run the code from this repository instead:
 
 1. Download or git clone this repository to a folder on your computer.
 2. Open Google Chrome (or Microsoft Edge) and go to `chrome://extensions/` (or `edge://extensions/`).
 3. Toggle on **Developer mode** in the top right corner.
 4. Click **Load unpacked**.
 5. Select the folder containing the `manifest.json` file of this repository.
+
+## 📦 Publishing to the Chrome Web Store
+
+Publishing is automated for the `release` branch only. Work happens on `main`; to release, bump `version` in `manifest.json`, then merge `main` into `release`. The workflow [`.github/workflows/publish-chrome-web-store.yml`](.github/workflows/publish-chrome-web-store.yml) then:
+
+1. builds the package with [`scripts/package-extension.sh`](scripts/package-extension.sh) (an allowlist of runtime files, written to `dist/`);
+2. skips the upload if tag `v<version>` already exists (that version is already published);
+3. uploads the package and submits it for review via the [Chrome Web Store API v2](https://developer.chrome.com/docs/webstore/using-api); Google publishes it after approval;
+4. tags the commit `v<version>`.
+
+Until the variables below are set, the workflow only builds the package (downloadable as a workflow artifact). You can build the same package locally with `scripts/package-extension.sh`.
+
+### One-time setup
+
+No keys or secrets are stored in GitHub: the workflow signs in to Google with [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account), using GitHub's short-lived OIDC token.
+
+1. **Store item.** The extension is already in the store (item ID `hjblcjbmccibamffbgkdcnidjgohpkml`); the API can only update existing items. Note the publisher ID from the [Developer Dashboard](https://chrome.google.com/webstore/devconsole/) under *Publisher → Settings*. The store only accepts a higher `version` than the one it has, so `main` must contain everything that is in the store before the first automated release.
+2. **Google Cloud.** In a Google Cloud project, enable the *Chrome Web Store API* and create a service account without keys. Add the service account's e-mail address in the Developer Dashboard under *Account* (one service account per publisher).
+3. **Workload Identity Federation.** Create a workload identity pool with a GitHub OIDC provider (`https://token.actions.githubusercontent.com`) that only accepts this repository's `release` branch, and let that repository impersonate the service account:
+
+   ```bash
+   gcloud iam workload-identity-pools create github --location=global
+   gcloud iam workload-identity-pools providers create-oidc halohelper \
+     --location=global --workload-identity-pool=github \
+     --issuer-uri=https://token.actions.githubusercontent.com \
+     --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref \
+     --attribute-condition="assertion.repository=='hardinxcore/HaloHelper' && assertion.ref=='refs/heads/release'"
+   gcloud iam service-accounts add-iam-policy-binding <SERVICE_ACCOUNT_EMAIL> \
+     --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/attribute.repository/hardinxcore/HaloHelper"
+   ```
+4. **GitHub.** Create the environment `chrome-web-store` (*Settings → Environments*), limit its deployment branches to `release` and optionally add required reviewers to approve each upload. Add these environment **variables** (they are identifiers, not secrets):
+
+   | Variable | Value |
+   |---|---|
+   | `CWS_PUBLISHER_ID` | Publisher ID, from the Developer Dashboard under *Publisher → Settings* |
+   | `CWS_EXTENSION_ID` | `hjblcjbmccibamffbgkdcnidjgohpkml` |
+   | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/halohelper` |
+   | `GCP_SERVICE_ACCOUNT` | The service account's e-mail address |
+5. **Branch.** Create the `release` branch from `main`.
+
+Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) keeps the pinned GitHub Actions up to date, with a 3-day cooldown for new releases.
 
 ## ⚙️ Configuration
 
@@ -41,6 +87,9 @@ Since this extension is not published on the Chrome Web Store, you can install i
    - The maximum amount of recent tickets saved in your history (default: 10).
 
 ## � Changelog
+
+### v1.11.1 — 2026-12-07
+- No changes for users: preparation for publishing through the Chrome Web Store.
 
 ### v1.11.0 — 2026-12-07
 - **First name only in agent columns**: New option to show only the agent's first name in ticket list columns such as *Agent* or *Behandelaar*. The full name stays available as tooltip. Off by default; the column headers can be set in extension options.
