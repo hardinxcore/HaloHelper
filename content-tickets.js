@@ -705,6 +705,33 @@ function createShammamButton(kind, iconClass, title) {
     return button;
 }
 
+// The Claude button uses the Claude logo instead of a Font Awesome icon. The logo is a
+// monochrome mask filled with currentColor, so it follows Halo's (dark) theme like the
+// other icons do.
+function createClaudeButton() {
+    let icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    const logo = 'url("' + chrome.runtime.getURL('images/claude.png') + '")';
+    Object.assign(icon.style, {
+        display: 'inline-block',
+        width: '1em',
+        height: '1em',
+        verticalAlign: '-0.125em',
+        backgroundColor: 'currentColor',
+        maskImage: logo,
+        maskSize: 'contain',
+        maskRepeat: 'no-repeat',
+        maskPosition: 'center'
+    });
+    let button = document.createElement('button');
+    button.dataset.shammam = 'claude';
+    button.setAttribute('class', 'solidbutton fabtn notext');
+    button.setAttribute('title', 'Investigate ticket in a new Claude chat');
+    button.setAttribute('aria-label', 'Investigate ticket in a new Claude chat');
+    button.appendChild(icon);
+    return button;
+}
+
 // Swap the icon of one of our buttons. Halo's Font Awesome replaces the <i> with an
 // <svg>, so look the icon up inside the button each time instead of keeping a reference.
 function setShammamIcon(button, iconClass, title) {
@@ -721,6 +748,7 @@ async function AddShammamCopyButton(shareITag, localStorage) {
     let linkButton = createShammamButton('link', 'fa-link', 'Copy formatted ticket link');
     let numberButton = createShammamButton('number', 'fa-ticket', 'Copy ticket number');
     let accountButton = createShammamButton('account', 'fa-building', 'Copy customer account ID');
+    let claudeButton = createClaudeButton();
 
     // Add new elements to DOM
     // Since the Nov 2026 update Halo wraps the Share button in a <div> with its own
@@ -733,12 +761,20 @@ async function AddShammamCopyButton(shareITag, localStorage) {
     // place account button next to the ticket number button
     anchor.after(accountButton);
     anchor.after(linkButton);
+    numberButton.after(claudeButton);
 
     // Get ticket ID from page URL
     let url = new URL(window.location.href);
     let urlSearchParams = new URLSearchParams(url.search);
     let ticketId = urlSearchParams.get('id');
     ticketId = ticketId.replace(/^0+/, ''); // Remove leading 0 otherwise javascript treats this as an octal number
+
+    // Bind to this tab's ticket now: with several Halo tabs open, window.location
+    // may point at another ticket by the time the button is clicked.
+    const claudeTicketLink = 'https://' + (localStorage.haloDomain || window.location.host) + '/ticket?id=' + ticketId;
+    claudeButton.addEventListener('click', function() {
+        OpenTicketInClaude(claudeTicketLink);
+    });
 
     // Make api call using message passing to background script
     let ticket = null;
@@ -936,6 +972,18 @@ function ShammamCopyNumber(TicketId, button) {
     }).then(() => {
         setShammamIcon(button, 'fa-ticket');
     });
+}
+
+// Open a new chat in Claude Desktop with only the ticket link as prompt. Claude reads
+// the ticket itself through the HaloPSA connector, so no ticket content ends up in the
+// URL. Claude Desktop handles claude:// links; the prompt is prefilled, not sent.
+function OpenTicketInClaude(ticketLink) {
+    const claudeUrl = 'claude://claude.ai/new?q=' + encodeURIComponent(ticketLink);
+    // An anchor click hands the custom scheme to the OS without leaving the Halo page.
+    const a = document.createElement('a');
+    a.href = claudeUrl;
+    a.rel = 'noopener';
+    a.click();
 }
 
 // Copy account id directly (value already known)
