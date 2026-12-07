@@ -35,5 +35,11 @@
       "storage",
       "cookies"
    ],
-   "version": "1.9.0"
+   "version": "1.10.0",
+   "web_accessible_resources": [
+      {
+         "resources": ["images/claude.png"],
+         "matches": ["*://*.halopsa.com/*", "*://*.haloitsm.com/*"]
+      }
+   ]
 }
