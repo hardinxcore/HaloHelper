@@ -378,7 +378,10 @@ function replaceDateSlashes() {
 // Only the configured columns are touched: end users in other columns (e.g. "User")
 // use the same "Name | Company" pattern and must stay as they are.
 
-const AGENT_SKIP_RE = /avatar|initial/i;
+// Avatar/initials elements to leave alone. Halo renders an agent cell as
+// .list-avatar-holder > .list-avatar (picture) + .list-avatar-text (name), so match
+// the picture part only, not every class that contains "avatar".
+const AGENT_SKIP_SELECTOR = '.list-avatar, .profile-circle, .avatar, [class*="initials"]';
 
 // columnNames: comma separated header labels, e.g. "Agent, Behandelaar"
 function shortenAgentNames(columnNames) {
@@ -412,11 +415,8 @@ function findAgentNameNode(cell) {
     const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
             if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-            for (let el = node.parentElement; el && el !== cell; el = el.parentElement) {
-                if (AGENT_SKIP_RE.test(el.getAttribute('class') || '')) {
-                    return NodeFilter.FILTER_REJECT;
-                }
-            }
+            const skip = node.parentElement && node.parentElement.closest(AGENT_SKIP_SELECTOR);
+            if (skip && cell.contains(skip)) return NodeFilter.FILTER_REJECT;
             return NodeFilter.FILTER_ACCEPT;
         }
     });
