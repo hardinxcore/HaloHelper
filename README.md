@@ -16,7 +16,7 @@ A modern Chrome / Microsoft Edge extension designed to improve the workflow for 
 - **Ticket History**: Click on the extension icon to see a quick popup with your 10 most recently visited tickets.
 - **Bulk Plan Date Update**: Select tickets on any ticket list page, open the native **Edit** dropdown, and choose **Set Plandate** (or **Set Plandatum** in Dutch). A modal shows each ticket's summary and current plan date. Set an absolute date or use the **+1 / +7 / +14** shift buttons to move the date relative to the current value. The modal automatically inherits the active HaloPSA theme (light or dark).
 - **Awaiting Review group-select**: On the *Awaiting Review* screen, clicking any row (or its checkbox) automatically selects every other action that belongs to the same ticket. Right-click once, choose **Review** or **Do not bill**, and the action is applied to every event of that ticket at the same time. Unchecking a row in the group clears the whole group again. Can be toggled off in extension options.
-- **Accessibility module** (optional, off by default): Improves HaloPSA for screen reader users. Adds the missing ARIA roles to Halo's tables (`rt-*`), dialogs, progress feed items, button bars and calendar events, and fixes dropdowns that announce "option [object Object] focused" by reading out the option's real name and context (e.g. `Lidy Moerbeek, Franchesia BV/Amsterdam`). Enable it under **Accessibility module** in extension options and reload Halo.
+- **Accessibility module** (optional, off by default): Improves HaloPSA for screen reader users. Adds the missing ARIA roles to Halo's tables (`rt-*`), dialogs, progress feed items, button bars and calendar events, and fixes dropdowns that announce "option [object Object] focused" by reading out the option's real name and context (e.g. `Jan Jansen, Voorbeeld BV/Utrecht`). Enable it under **Accessibility module** in extension options and reload Halo.
 - **Secure & Fast**: Uses native Manifest V3 `MutationObserver` and Chrome's `ClipboardItem` API for instant, seamless integration. Authentication with the Halo API runs via your own active browser session cookies.
 
 ## 🚀 Installation (Developer Mode)
@@ -39,6 +39,9 @@ Since this extension is not published on the Chrome Web Store, you can install i
    - The maximum amount of recent tickets saved in your history (default: 10).
 
 ## � Changelog
+
+### v1.10.2 — 2026-12-07
+- **Documentation**: The accessibility example now uses a made-up name.
 
 ### v1.10.1 — 2026-12-07
 - **Compact Refresh button**: When the ticket button bar runs out of room, Halo's Refresh button shows only its icon, so all buttons stay on one line.
