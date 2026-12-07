@@ -136,7 +136,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
                     // content-a11y.js checks its own on/off setting
                     await chrome.scripting.executeScript({
                         target: { tabId: tab.id, allFrames: false },
-                        files: ['content-tickets.js', 'content-a11y.js']
+                        files: ['content-toolbar.js', 'content-tickets.js', 'content-a11y.js']
                     });
                 }
             }
@@ -190,7 +190,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
                 if (tab.id && tab.id !== chrome.tabs.TAB_ID_NONE) {
                     await chrome.scripting.executeScript({
                         target: { tabId: tab.id, allFrames: false },
-                        files: ['content-tickets.js']
+                        files: ['content-toolbar.js', 'content-tickets.js']
                     });
                 }
             } catch (error) {

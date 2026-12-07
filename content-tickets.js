@@ -222,8 +222,12 @@
                     const shareButton = shareITag.closest('button');
                     if (!shareButton || shareButton.getClientRects().length === 0) return; // hidden tab
                     const buttonBar = shareButton.closest('.buttons-container') || shareButton.parentElement;
-                    if (buttonBar.querySelector('[data-shammam="link"]')) return;
-                    AddShammamCopyButton(shareITag, localStorage);
+                    if (!buttonBar.querySelector('[data-shammam="link"]')) {
+                        AddShammamCopyButton(shareITag, localStorage);
+                    }
+                    // Our buttons take room: shrink Halo's Refresh button when the bar
+                    // gets too full (content-toolbar.js).
+                    if (typeof fitTicketToolbar === 'function') fitTicketToolbar(buttonBar);
                 });
             }
         }
