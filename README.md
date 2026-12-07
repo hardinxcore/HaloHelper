@@ -51,7 +51,7 @@ Until the variables below are set, the workflow only builds the package (downloa
 No keys or secrets are stored in GitHub: the workflow signs in to Google with [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account), using GitHub's short-lived OIDC token.
 
 1. **Store item.** The extension is already in the store (item ID `hjblcjbmccibamffbgkdcnidjgohpkml`); the API can only update existing items. Note the publisher ID from the [Developer Dashboard](https://chrome.google.com/webstore/devconsole/) under *Publisher → Settings*. The store only accepts a higher `version` than the one it has, so `main` must contain everything that is in the store before the first automated release.
-2. **Google Cloud.** In a Google Cloud project, enable the *Chrome Web Store API* and create a service account without keys. Add the service account's e-mail address in the Developer Dashboard under *Account* (one service account per publisher).
+2. **Google Cloud.** In a Google Cloud project, enable the *Chrome Web Store API* and the *IAM Service Account Credentials API* (the workflow uses the latter to get a short-lived access token for the service account), and create a service account without keys. Add the service account's e-mail address in the Developer Dashboard under *Account* (one service account per publisher).
 3. **Workload Identity Federation.** Create a workload identity pool with a GitHub OIDC provider (`https://token.actions.githubusercontent.com`) that only accepts this repository's `release` branch, and let that repository impersonate the service account:
 
    ```bash
