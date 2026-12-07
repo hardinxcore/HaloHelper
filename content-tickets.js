@@ -253,6 +253,17 @@
         if (localStorage.haloPlanDateDashes !== false) {
             replaceDateSlashes();
         }
+
+        // --- Ticket list page: first name only / own text for "Unassigned" in agent columns (opt-in) ---
+        const agentFirstNameOnly = localStorage.haloAgentFirstNameOnly === true;
+        const agentUnassignedText = localStorage.haloAgentUnassignedReplace === true
+            ? (localStorage.haloAgentUnassignedText || '').trim() : '';
+        if ((agentFirstNameOnly || agentUnassignedText) && isTicketListPage()) {
+            shortenAgentNames(localStorage.haloAgentColumnNames || 'Agent, Behandelaar', {
+                firstNameOnly: agentFirstNameOnly,
+                unassignedText: agentUnassignedText
+            });
+        }
     }, 150);
 
     const observer = new MutationObserver(() => {
@@ -362,6 +373,102 @@ function replaceDateSlashes() {
         // Replace only the slash separators inside date patterns, not all slashes
         node.nodeValue = node.nodeValue.replace(DATE_SLASH_RE, '$1-$2-$3');
     }
+}
+
+// ============================================================
+//  Agent columns: show only the first name, own text for "Unassigned"
+// ============================================================
+// Agent names look like "Jan Jansen | Example", which makes the agent column wide
+// and truncated. Display only: the cell text is shortened in this browser, the full
+// name stays available as tooltip. Optionally "Unassigned" is shown as another text
+// (default an em dash "—"), with "Unassigned" as tooltip. Nothing is sent to or changed in Halo.
+// Only the configured columns are touched: end users in other columns (e.g. "User")
+// use the same "Name | Company" pattern and must stay as they are.
+
+// Avatar/initials elements to leave alone. Halo renders an agent cell as
+// .list-avatar-holder > .list-avatar (picture) + .list-avatar-text (name), so match
+// the picture part only, not every class that contains "avatar".
+const AGENT_SKIP_SELECTOR = '.list-avatar, .profile-circle, .avatar, [class*="initials"]';
+
+// columnNames: comma separated header labels, e.g. "Agent, Behandelaar"
+// options: { firstNameOnly: boolean, unassignedText: string ('' = leave "Unassigned") }
+function shortenAgentNames(columnNames, options = { firstNameOnly: true, unassignedText: '' }) {
+    const wanted = (columnNames || '')
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+    if (wanted.length === 0) return;
+
+    // A page can hold more than one table: match header indices per table.
+    document.querySelectorAll('.rt-thead').forEach(thead => {
+        const indices = [];
+        thead.querySelectorAll('.rt-th').forEach((h, idx) => {
+            if (wanted.includes(h.textContent.trim().toLowerCase())) indices.push(idx);
+        });
+        if (indices.length === 0) return;
+
+        const table = thead.closest('.rt-table') || thead.parentElement || document;
+        table.querySelectorAll('.rt-tr-group').forEach(row => {
+            const cells = row.querySelectorAll('.rt-td');
+            for (const idx of indices) {
+                if (cells[idx]) shortenAgentCell(cells[idx], options);
+            }
+        });
+    });
+}
+
+// The text node that holds the name: the longest non-empty text in the cell,
+// skipping avatar/initials elements (e.g. a "JJ" bubble next to the name).
+function findAgentNameNode(cell) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            const skip = node.parentElement && node.parentElement.closest(AGENT_SKIP_SELECTOR);
+            if (skip && cell.contains(skip)) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+        }
+    });
+    let best = null;
+    let node;
+    while (node = walker.nextNode()) {
+        if (!best || node.nodeValue.trim().length > best.nodeValue.trim().length) best = node;
+    }
+    return best;
+}
+
+function clearAgentCellMarker(cell) {
+    delete cell.dataset.halohelperAgent;
+    delete cell.dataset.halohelperAgentShown;
+    cell.removeAttribute('title');
+}
+
+function shortenAgentCell(cell, options) {
+    const nameNode = findAgentNameNode(cell);
+    const current = nameNode ? nameNode.nodeValue.trim() : '';
+
+    if (cell.dataset.halohelperAgent === '1') {
+        // Already changed and not changed since: nothing to do (idempotent).
+        if (current === cell.dataset.halohelperAgentShown) return;
+        // Halo reused the row (scrolling/paging) and put new text in: start over.
+        clearAgentCellMarker(cell);
+    }
+
+    if (!nameNode || !current) return;
+
+    const original = current.replace(/\s+/g, ' ');
+    let shown;
+    if (original.toLowerCase() === 'unassigned') {
+        shown = options.unassignedText;
+    } else if (options.firstNameOnly) {
+        // "Jan Jansen | Example" -> "Jan Jansen" -> "Jan"
+        shown = original.split(/\s*\|/)[0].trim().split(' ')[0];
+    }
+    if (!shown || shown === current) return;
+
+    nameNode.nodeValue = shown;
+    cell.setAttribute('title', original);
+    cell.dataset.halohelperAgent = '1';
+    cell.dataset.halohelperAgentShown = shown;
 }
 
 // ============================================================
