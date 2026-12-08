@@ -51,7 +51,13 @@ Until the variables below are set, the workflow only builds the package (downloa
 No keys or secrets are stored in GitHub: the workflow signs in to Google with [Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account), using GitHub's short-lived OIDC token.
 
 1. **Store item.** The extension is already in the store (item ID `hjblcjbmccibamffbgkdcnidjgohpkml`); the API can only update existing items. Note the publisher ID from the [Developer Dashboard](https://chrome.google.com/webstore/devconsole/) under *Publisher → Settings*. The store only accepts a higher `version` than the one it has, so `main` must contain everything that is in the store before the first automated release.
-2. **Google Cloud.** In a Google Cloud project, enable the *Chrome Web Store API* and the *IAM Service Account Credentials API* (the workflow uses the latter to get a short-lived access token for the service account), and create a service account without keys. Add the service account's e-mail address in the Developer Dashboard under *Account* (one service account per publisher).
+2. **Google Cloud.** In a Google Cloud project, enable the *Chrome Web Store API*, the *IAM Service Account Credentials API* (the workflow uses it to get a short-lived access token for the service account), the *Security Token Service API* and the *Identity and Access Management (IAM) API* (both needed for Workload Identity Federation):
+
+   ```bash
+   gcloud services enable chromewebstore.googleapis.com iamcredentials.googleapis.com sts.googleapis.com iam.googleapis.com
+   ```
+
+   Then create a service account without keys. Add the service account's e-mail address in the Developer Dashboard under *Account* (one service account per publisher).
 3. **Workload Identity Federation.** Create a workload identity pool with a GitHub OIDC provider (`https://token.actions.githubusercontent.com`) that only accepts this repository's `release` branch, and let that repository impersonate the service account:
 
    ```bash
@@ -81,12 +87,28 @@ Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) keeps the pinned
 
 1. Click on the extension icon in your browser toolbar.
 2. Select **Options**.
-3. **Important:** Enter your company's specific Halo domain in the "Halo/ITSM Domain" input field (e.g., `company.halopsa.com`). 
-4. Here you can also tweak:
-   - Whether the custom copy buttons should be rendered on ticket pages.
-   - The maximum amount of recent tickets saved in your history (default: 10).
+3. **Important:** Enter your company's specific Halo domain in the "Halo/ITSM Domain" input field (e.g., `company.halopsa.com`).
+4. Click **Save**. **Reset** discards unsaved changes.
 
-## � Changelog
+All settings and their defaults:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Halo/ITSM Domain | *(empty)* | Your Halo address, used for API calls and the `HA` omnibox search. |
+| Add "formatted copy" button to ticket page | On | Shows the Quick Copy buttons on ticket pages. |
+| Number of tickets to keep in history | `10` | How many recent tickets the popup remembers. |
+| Replace date slashes (/) with dashes (-) | On | Shows dates such as `14/04/2026` as `14-04-2026`. |
+| Show only first name in agent columns | Off | Shortens agent names in ticket lists to the first name. |
+| Agent column headers (comma separated) | `Agent, Behandelaar` | The columns the two agent-column options apply to. |
+| Replace "Unassigned" in agent columns | Off | Shows other text instead of `Unassigned` in those columns. |
+| Text to show instead of "Unassigned" | `—` | The replacement text. |
+| Enable Plandate module | On | Adds **Set Plandate** to the **Edit** menu on ticket lists. |
+| Plandate custom field ID | `239` | The ID of your plan date custom field in Halo. |
+| Plandate column name in ticket list | `Plandatum` | The column header of that field in ticket lists. |
+| Group-select rows by ticket ID on click | On | Awaiting Review group-select. |
+| Screen reader fixes | Off | Accessibility module; reload Halo after changing. |
+
+## 📝 Changelog
 
 ### v1.11.1 — 2026-12-07
 - No changes for users: preparation for publishing through the Chrome Web Store.
@@ -125,7 +147,7 @@ Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) keeps the pinned
 - **Quick Copy button tooltips**: The copy buttons on ticket pages now show descriptive tooltips on hover.
 
 ### v1.6 — April 2026
-- **Bulk Plan Date in Edit menu**: The bulk plan date action now lives inside HaloPSA's native
+- **Bulk Plan Date in Edit menu**: The bulk plan date action now lives inside HaloPSA's native **Edit** dropdown on ticket list pages.
 - **Theme-aware modal**: The plan date modal automatically inherits the active HaloPSA theme (light or dark) so it blends with the rest of the UI.
 - **Summary & current Plandatum in modal**: The modal table now shows each ticket's summary text and current plan date value, so you can make informed decisions.
 - **Relative shift buttons (+1 / +7 / +14)**: Shift the plan date relative to the current value (or today when empty). The computed date is shown in the date picker before you apply.
@@ -136,9 +158,9 @@ Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) keeps the pinned
 - **Ticket history updated**: The popup ticket history now shows the same 4-part format including CustomerID.
 - **Bulk Plan Date**: Initial release of the bulk plan date update feature for ticket list pages.
 
-## �🔒 Privacy & Permissions
+## 🔒 Privacy & Permissions
 
-This extension runs completely locally in your browser. It does not contain telemetry, tracking, or outside analytics.
+This extension runs completely locally in your browser. It does not contain telemetry, tracking, or outside analytics. The only exception is the optional **Investigate in Claude** button: when you click it, Claude Desktop opens with the ticket link as prefilled prompt (see the [privacy policy](PRIVACY_POLICY.md)).
 - `storage`: Used to save your settings and local ticket history.
 - `cookies`: Used by the Service Worker to securely interface with the HaloPSA API natively.
 - `tabs`/`scripting`: Used to understand when a ticket page has loaded dynamically in the Single Page Application (SPA), in order to inject the helpful copy buttons.

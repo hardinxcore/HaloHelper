@@ -24,6 +24,7 @@ All API files now use the centralized authentication:
 - `api/get-ticket.js` 
 - `api/search-lookup.js`
 - `api/search-ticket.js`
+- `api/update-ticket.js`
 
 ### Benefits
 
