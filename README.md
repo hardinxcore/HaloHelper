@@ -10,7 +10,7 @@ A modern Chrome / Microsoft Edge extension designed to improve the workflow for 
   - Formatted Ticket Link (`TICKETID // CustomerID // ORGANIZATION NAME // TICKET TITLE`)
   - Ticket Number only
   - CustomerID (smartly extracted via APIs and DOM reading)
-- **Investigate in Claude**: A button with the Claude logo next to the copy buttons opens a new chat in Claude Desktop with the ticket link as prompt. With the HaloPSA connector enabled in Claude, Claude reads the ticket itself; no ticket content is put in the link. The prompt is prefilled, press Enter to send. The first time, Chrome asks whether it may open Claude.
+- **Investigate in Claude**: A button with the Claude logo, left of the copy buttons, opens a new chat in Claude Desktop with the ticket link as prompt. With the HaloPSA connector enabled in Claude, Claude reads the ticket itself; no ticket content is put in the link. The prompt is prefilled, press Enter to send. The first time, Chrome asks whether it may open Claude.
 - **Fits the button bar**: When the extra buttons leave too little room in the ticket button bar, Halo's **Refresh** button shrinks to its icon; the label stays available as tooltip and for screen readers.
 - **Omnibox Search Integration**: Type `HA` followed by a space and a ticket number in your browser's address bar to instantly jump to that ticket in HaloPSA.
 - **Ticket History**: Click on the extension icon to see a quick popup with your 10 most recently visited tickets.
@@ -109,6 +109,9 @@ All settings and their defaults:
 | Screen reader fixes | Off | Accessibility module; reload Halo after changing. |
 
 ## 📝 Changelog
+
+### v1.11.2 — 2026-12-14
+- **Claude button first**: The Claude button now sits to the left of the copy buttons.
 
 ### v1.11.1 — 2026-12-07
 - No changes for users: preparation for publishing through the Chrome Web Store.

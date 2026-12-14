@@ -868,11 +868,12 @@ async function AddShammamCopyButton(shareITag, localStorage) {
     // layouts the Share button itself is the direct child.
     let shareButton = shareITag.closest('button');
     let anchor = shareButton.closest('.buttons-container > *') || shareButton;
+    // Order: Claude, link, account, number. Each after() puts the button directly
+    // after the anchor, so insert them right to left.
     anchor.after(numberButton);
-    // place account button next to the ticket number button
     anchor.after(accountButton);
     anchor.after(linkButton);
-    numberButton.after(claudeButton);
+    anchor.after(claudeButton);
 
     // Get ticket ID from page URL
     let url = new URL(window.location.href);
